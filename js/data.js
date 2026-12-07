@@ -5399,5 +5399,50 @@ const PRODUCTS = [
         "Not verified"
       ]
     ]
-  }
+  },
+  ...[
+    "16-military-helicopter.jpg",
+    "aircraft-001.jpeg",
+    "aircraft-00191.jpeg",
+    "aircraft-001910.jpeg",
+    "aircraft-001911.jpeg",
+    "aircraft-001912.jpeg",
+    "aircraft-001913.jpeg",
+    "aircraft-001914.jpeg",
+    "aircraft-001915.jpeg",
+    "aircraft-001916.jpeg",
+    "aircraft-00192.jpeg",
+    "aircraft-00193.jpeg",
+    "aircraft-00194.jpeg",
+    "aircraft-00195.jpeg",
+    "aircraft-00196.jpeg",
+    "aircraft-00197.jpeg",
+    "aircraft-00198.jpeg",
+    "aircraft-00199.jpeg",
+    "aircraft-002.jpeg",
+    "aircraft-003.jpeg",
+    "aircraft-004.jpeg",
+    "aircraft-005.jpeg",
+    "aircraft-026.jpg",
+    "aircraft-027.jpg",
+    "aircraft-028.jpg",
+    "aircraft-029.jpg",
+    "aircraft-030.jpg"
+  ].map((filename, index) => ({
+    id: `ja-${151 + index}`,
+    name: `Premium Aviation Collectible ${151 + index}`,
+    category: filename.includes("helicopter") ? "military" : "models",
+    price: 500 + index * 75,
+    image: `assets/products/${filename}`,
+    tag: "Premium aviation collectible",
+    short: "An illustrative aviation collectible for enthusiasts and collectors.",
+    description: "Illustrative catalogue concept. Verify manufacturer, materials, scale, dimensions, licensing, pricing and availability before sale.",
+    specs: [
+      ["Collection", "Journey Aviation"],
+      ["Product type", "Aviation collectible"],
+      ["Image", filename],
+      ["Price status", "Illustrative price — supplier quote required"],
+      ["Availability", "Not verified"]
+    ]
+  }))
 ];

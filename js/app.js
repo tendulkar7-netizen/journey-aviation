@@ -6,7 +6,7 @@ const money = value =>
   new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD"
-  }).format(value);
+  }).format(Number(value) || 0);
 
 const CART_KEY = "journey-aviation-demo-cart";
 
@@ -69,9 +69,7 @@ function showToast(message) {
    ===================================================== */
 
 function addToCart(id) {
-  const product = AVAILABLE_PRODUCTS.find(
-    p => p.id === id
-  );
+  const product = AVAILABLE_PRODUCTS.find(p => p.id === id);
 
   if (!product) {
     showToast("This product is not available.");
@@ -82,12 +80,9 @@ function addToCart(id) {
   const found = cart.find(item => item.id === id);
 
   if (found) {
-    found.qty += 1;
+    found.qty = Number(found.qty || 0) + 1;
   } else {
-    cart.push({
-      id: id,
-      qty: 1
-    });
+    cart.push({ id: id, qty: 1 });
   }
 
   saveCart(cart);
@@ -101,10 +96,8 @@ function addToCart(id) {
 function productCard(p) {
   return `
     <article class="product-card">
-      <a
-        class="product-image"
-        href="product.html?id=${encodeURIComponent(p.id)}"
-      >
+      <a class="product-image"
+         href="product.html?id=${encodeURIComponent(p.id)}">
         <img
           src="${p.image}"
           alt="${p.name}"
@@ -115,7 +108,7 @@ function productCard(p) {
       </a>
 
       <div class="product-card-info">
-        <p class="product-category">${p.category}</p>
+        <p class="product-category">${p.category || ""}</p>
 
         <h3>
           <a href="product.html?id=${encodeURIComponent(p.id)}">
@@ -125,11 +118,8 @@ function productCard(p) {
 
         <div class="product-card-bottom">
           <strong>${money(p.price)}</strong>
-          <button
-            class="quick-add"
-            data-add="${p.id}"
-            aria-label="Add ${p.name} to cart"
-          >+</button>
+          <button class="quick-add"
+                  data-add="${p.id}">+</button>
         </div>
 
         <small>Illustrative product concept</small>
@@ -149,24 +139,176 @@ function bindAddButtons(root = document) {
     });
   });
 }
-<strong>${s[1]}</strong>
+/* =====================================================
+   FEATURED PRODUCTS
+   ===================================================== */
+
+function renderFeatured() {
+  const root = document.querySelector(
+    "#featured-products, #featured-grid, #home-products"
+  );
+
+  if (!root) return;
+
+  root.innerHTML = AVAILABLE_PRODUCTS
+    .slice(0, 4)
+    .map(productCard)
+    .join("");
+
+  bindAddButtons(root);
+}
+
+/* =====================================================
+   SHOP PAGE
+   ===================================================== */
+
+function renderShop() {
+  const root = document.querySelector("#shop-products");
+  if (!root) return;
+
+  const categoryFilter =
+    document.querySelector("#category-filter");
+
+  const sortFilter =
+    document.querySelector("#sort-filter");
+
+  const searchInput =
+    document.querySelector("#search-products");
+
+  const count =
+    document.querySelector("#result-count");
+
+  function updateProducts() {
+    let products = [...AVAILABLE_PRODUCTS];
+
+    const selectedCategory =
+      categoryFilter?.value ||
+      new URLSearchParams(location.search).get("category") ||
+      "all";
+
+    const searchText =
+      (searchInput?.value || "").toLowerCase().trim();
+
+    if (selectedCategory !== "all") {
+      products = products.filter(
+        p => p.category === selectedCategory
+      );
+    }
+
+    if (searchText) {
+      products = products.filter(p =>
+        `${p.name} ${p.category} ${p.short} ${p.description}`
+          .toLowerCase()
+          .includes(searchText)
+      );
+    }
+
+    const sort = sortFilter?.value || "featured";
+
+    if (sort === "low") {
+      products.sort((a, b) => a.price - b.price);
+    } else if (sort === "high") {
+      products.sort((a, b) => b.price - a.price);
+    } else if (sort === "name") {
+      products.sort((a, b) =>
+        a.name.localeCompare(b.name)
+      );
+    }
+
+    if (count) {
+      count.textContent = `${products.length} Products`;
+    }
+
+    root.innerHTML = products.length
+      ? products.map(productCard).join("")
+      : `<p class="empty-state">No products found.</p>`;
+
+    bindAddButtons(root);
+  }
+
+  categoryFilter?.addEventListener("change", updateProducts);
+  sortFilter?.addEventListener("change", updateProducts);
+  searchInput?.addEventListener("input", updateProducts);
+
+  const urlCategory =
+    new URLSearchParams(location.search).get("category");
+
+  if (
+    urlCategory &&
+    categoryFilter &&
+    [...categoryFilter.options].some(o => o.value === urlCategory)
+  ) {
+    categoryFilter.value = urlCategory;
+  }
+
+  updateProducts();
+}
+
+/* =====================================================
+   PRODUCT DETAILS PAGE
+   ===================================================== */
+
+function renderProduct() {
+  const root = document.querySelector("#product-detail");
+  if (!root) return;
+
+  const id = new URLSearchParams(location.search).get("id");
+
+  const product = AVAILABLE_PRODUCTS.find(p => p.id === id);
+
+  if (!product) {
+    root.innerHTML = `
+      <div class="empty-state">
+        <h2>Product not found.</h2>
+        <a class="btn btn-gold" href="shop.html">
+          Return to shop
+        </a>
+      </div>
+    `;
+    return;
+  }
+
+  const specs = Array.isArray(product.specs)
+    ? product.specs
+    : [];
+
+  root.innerHTML = `
+    <div class="product-detail-image">
+      <img src="${product.image}" alt="${product.name}"
+           onerror="this.style.display='none'">
+    </div>
+
+    <div class="product-detail-info">
+      <p class="eyebrow">${product.tag || "JOURNEY COLLECTION"}</p>
+      <h1>${product.name}</h1>
+      <p class="product-detail-price">${money(product.price)}</p>
+
+      <p>${product.description || product.short || ""}</p>
+
+      <button class="btn btn-gold" data-add="${product.id}">
+        Add to cart
+      </button>
+
+      <div class="product-specs">
+        <h3>Product specifications</h3>
+        ${specs.map(s => `
+          <div class="spec-row">
+            <strong>${s[0]}</strong>
+            <span>${s[1]}</span>
           </div>
         `).join("")}
-
       </div>
     </div>
   `;
 
   bindAddButtons(root);
 }
-
 /* =====================================================
    SHOPPING CART PAGE
    ===================================================== */
 
 function renderCart() {
   const root = document.querySelector("#cart-content");
-
   if (!root) return;
 
   const savedCart = getCart();
@@ -184,12 +326,9 @@ function renderCart() {
       <div class="empty-state">
         <p class="eyebrow">NOTHING SELECTED YET</p>
         <h2>Your cart is <em>waiting.</em></h2>
-        <p>
-          Explore the Journey Aviation LLC collection
-          to discover your next aviation piece.
-        </p>
+        <p>Explore the Journey Aviation collection.</p>
         <a class="btn btn-gold" href="shop.html">
-          Explore the shop ↗
+          Explore the shop
         </a>
       </div>
     `;
@@ -199,10 +338,7 @@ function renderCart() {
   let total = 0;
 
   const rows = cart.map(item => {
-    const p = AVAILABLE_PRODUCTS.find(
-      x => x.id === item.id
-    );
-
+    const p = AVAILABLE_PRODUCTS.find(x => x.id === item.id);
     if (!p) return "";
 
     total += p.price * item.qty;
@@ -219,28 +355,14 @@ function renderCart() {
         </div>
 
         <div class="quantity">
-          <button
-            data-qty="${p.id}"
-            data-change="-1"
-            aria-label="Decrease quantity"
-          >−</button>
-
+          <button data-qty="${p.id}" data-change="-1">−</button>
           <span>${item.qty}</span>
-
-          <button
-            data-qty="${p.id}"
-            data-change="1"
-            aria-label="Increase quantity"
-          >+</button>
+          <button data-qty="${p.id}" data-change="1">+</button>
         </div>
 
         <strong>${money(p.price * item.qty)}</strong>
 
-        <button
-          class="remove-item"
-          data-remove="${p.id}"
-          aria-label="Remove ${p.name}"
-        >×</button>
+        <button class="remove-item" data-remove="${p.id}">×</button>
       </div>
     `;
   }).join("");
@@ -254,28 +376,20 @@ function renderCart() {
         <strong>${money(total)}</strong>
       </div>
 
-      <p>
-        Shipping and taxes are calculated after business setup.
-        This is a demonstration cart only.
-      </p>
+      <p>Shipping and taxes are calculated after business setup.</p>
 
       <button class="btn btn-gold checkout-demo">
-        Proceed to checkout ↗
+        Proceed to checkout
       </button>
 
-      <a class="text-link" href="shop.html">
-        Continue shopping
-      </a>
+      <a class="text-link" href="shop.html">Continue shopping</a>
     </div>
   `;
 
   root.querySelectorAll("[data-qty]").forEach(btn => {
     btn.addEventListener("click", () => {
       let c = getCart();
-
-      const item = c.find(
-        x => x.id === btn.dataset.qty
-      );
+      const item = c.find(x => x.id === btn.dataset.qty);
 
       if (item) {
         item.qty += Number(btn.dataset.change);
@@ -292,9 +406,9 @@ function renderCart() {
 
   root.querySelectorAll("[data-remove]").forEach(btn => {
     btn.addEventListener("click", () => {
-      saveCart(
-        getCart().filter(x => x.id !== btn.dataset.remove)
-      );
+      saveCart(getCart().filter(
+        x => x.id !== btn.dataset.remove
+      ));
       renderCart();
     });
   });
@@ -303,13 +417,13 @@ function renderCart() {
     showToast("Demo only — checkout is not connected.");
   });
 }
+
 /* =====================================================
    WEBSITE FOOTER
    ===================================================== */
 
 function setupFooter() {
-  const footer = document.querySelector("#site-footer");
-
+  const footer = document.querySelector(".site-footer, #site-footer");
   if (!footer) return;
 
   footer.innerHTML = `
@@ -318,10 +432,7 @@ function setupFooter() {
         <a href="index.html" class="footer-logo">
           JOURNEY AVIATION
         </a>
-        <p>
-          Premium aviation models for those who look
-          beyond the horizon.
-        </p>
+        <p>Premium aviation models for those who look beyond the horizon.</p>
       </div>
 
       <div class="footer-column">
@@ -343,26 +454,16 @@ function setupFooter() {
       <div class="footer-column">
         <h3>Contact</h3>
         <p>Journeyaviation@outlook.com</p>
-        <p>
-          745 N 59th St.<br>
-          East St. Louis, IL 62203<br>
-          United States
-        </p>
       </div>
     </div>
 
     <div class="footer-bottom">
-      <p>
-        © ${new Date().getFullYear()} Journey Aviation LLC.
-        All rights reserved.
-      </p>
-      <p>
-        Product prices are display placeholders and require
-        supplier confirmation.
-      </p>
+      <p>© ${new Date().getFullYear()} Journey Aviation LLC. All rights reserved.</p>
+      <p>Product prices are display placeholders and require supplier confirmation.</p>
     </div>
   `;
 }
+
 /* =====================================================
    FORMS
    ===================================================== */
@@ -411,6 +512,11 @@ function setupMenu() {
 
     menuButton.textContent =
       nav.classList.contains("open") ? "✕" : "☰";
+
+    menuButton.setAttribute(
+      "aria-expanded",
+      nav.classList.contains("open")
+    );
   });
 }
 

@@ -240,9 +240,8 @@ const PRODUCTS = [
     short: "F-117 RC jet",
     description: "Illustrative F-117 RC aircraft concept.",
     specs: [["Type", "RC Jet"], ["Collection", "Military"]]
-  }
-];
-{
+  },
+  {
     id: "ja-023",
     name: "AW139 Rescue RC Helicopter",
     category: "military",
@@ -428,8 +427,7 @@ const PRODUCTS = [
     short: "Sky Explorer helicopter",
     description: "Illustrative RC helicopter concept.",
     specs: [["Type", "RC Helicopter"], ["Collection", "Helicopters"]]
-  }
-{
+  },{
     id: "ja-040",
     name: "A-10 Warthog RC Airplane",
     category: "models",

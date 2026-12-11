@@ -779,7 +779,6 @@ const PRODUCTS = [
     description: "Premium illustrative RC helicopter concept.",
     specs: [["Type", "RC Helicopter"], ["Collection", "Military"]]
   },
-  },
   {
     id: "ja-072",
     name: "Premium RC Aircraft 72",
@@ -1023,4 +1022,4 @@ const PRODUCTS = [
     specs: [["Type", "RC Plane"], ["Collection", "Premium"]]
   }
 ];
-];
+

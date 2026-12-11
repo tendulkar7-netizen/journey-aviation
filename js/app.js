@@ -42,33 +42,6 @@ function updateCartCount() {
 }
 
 /* =====================================================
-   CHECK WHICH PRODUCT IMAGES EXIST
-   ===================================================== */
-
-function checkProductImages() {
-  return Promise.all(
-    PRODUCTS.map(product =>
-      new Promise(resolve => {
-        if (!product.image) {
-          resolve(null);
-          return;
-        }
-
-        const img = new Image();
-
-        img.onload = () => resolve(product);
-        img.onerror = () => resolve(null);
-
-        img.src = new URL(
-          product.image,
-          document.baseURI
-        ).href;
-      })
-    )
-  ).then(results => results.filter(Boolean));
-}
-
-/* =====================================================
    TOAST MESSAGE
    ===================================================== */
 
@@ -128,7 +101,6 @@ function addToCart(id) {
 function productCard(p) {
   return `
     <article class="product-card">
-
       <a
         class="product-image"
         href="product.html?id=${encodeURIComponent(p.id)}"
@@ -137,16 +109,13 @@ function productCard(p) {
           src="${p.image}"
           alt="${p.name}"
           loading="lazy"
+          onerror="this.style.display='none'"
         >
-
-        <span>${p.tag}</span>
+        <span>${p.tag || "Aircraft Collection"}</span>
       </a>
 
       <div class="product-card-info">
-
-        <p class="product-category">
-          ${p.category}
-        </p>
+        <p class="product-category">${p.category}</p>
 
         <h3>
           <a href="product.html?id=${encodeURIComponent(p.id)}">
@@ -156,7 +125,6 @@ function productCard(p) {
 
         <div class="product-card-bottom">
           <strong>${money(p.price)}</strong>
-
           <button
             class="quick-add"
             data-add="${p.id}"
@@ -165,7 +133,6 @@ function productCard(p) {
         </div>
 
         <small>Illustrative product concept</small>
-
       </div>
     </article>
   `;
@@ -182,187 +149,7 @@ function bindAddButtons(root = document) {
     });
   });
 }
-/* =====================================================
-   FEATURED PRODUCTS
-   ===================================================== */
-
-function renderFeatured() {
-  const el = document.querySelector("#featured-products");
-
-  if (!el) return;
-
-  el.innerHTML = AVAILABLE_PRODUCTS
-    .slice(0, 4)
-    .map(productCard)
-    .join("");
-
-  bindAddButtons(el);
-}
-
-/* =====================================================
-   SHOP PAGE
-   ===================================================== */
-
-function renderShop() {
-  const grid = document.querySelector("#shop-products");
-
-  if (!grid) return;
-
-  const category = document.querySelector("#category-filter");
-  const sort = document.querySelector("#sort-filter");
-  const search = document.querySelector("#search-products");
-
-  if (!category || !sort || !search) return;
-
-  const params = new URLSearchParams(location.search);
-
-  if (params.has("category")) {
-    category.value = params.get("category");
-  }
-
-  function update() {
-    let list = [...AVAILABLE_PRODUCTS];
-
-    if (category.value !== "all") {
-      list = list.filter(
-        p => p.category === category.value
-      );
-    }
-
-    const q = search.value.trim().toLowerCase();
-
-    if (q) {
-      list = list.filter(p =>
-        (
-          p.name + " " +
-          p.short + " " +
-          p.category
-        ).toLowerCase().includes(q)
-      );
-    }
-
-    if (sort.value === "low") {
-      list.sort((a, b) => a.price - b.price);
-    }
-
-    if (sort.value === "high") {
-      list.sort((a, b) => b.price - a.price);
-    }
-
-    if (sort.value === "name") {
-      list.sort((a, b) =>
-        a.name.localeCompare(b.name)
-      );
-    }
-
-    grid.innerHTML = list.length
-      ? list.map(productCard).join("")
-      : `
-        <div class="empty-state">
-          <h3>No products found</h3>
-          <p>Try another category or search term.</p>
-        </div>
-      `;
-
-    const resultCount =
-      document.querySelector("#result-count");
-
-    if (resultCount) {
-      resultCount.textContent =
-        `${list.length} product${list.length === 1 ? "" : "s"}`;
-    }
-
-    bindAddButtons(grid);
-  }
-
-  category.addEventListener("change", update);
-  sort.addEventListener("change", update);
-  search.addEventListener("input", update);
-
-  update();
-}
-
-/* =====================================================
-   PRODUCT DETAILS PAGE
-   ===================================================== */
-
-function renderProduct() {
-  const root = document.querySelector("#product-detail");
-
-  if (!root) return;
-
-  const id = new URLSearchParams(location.search).get("id");
-
-  const p = AVAILABLE_PRODUCTS.find(
-    product => product.id === id
-  );
-
-  if (!p) {
-    root.innerHTML = `
-      <div class="empty-state">
-        <h2>Product not available</h2>
-
-        <p>
-          This product image has not been uploaded yet.
-        </p>
-
-        <a class="btn btn-gold" href="shop.html">
-          Return to shop
-        </a>
-      </div>
-    `;
-
-    return;
-  }
-
-  document.title = `${p.name} | Journey Aviation LLC`;
-
-  root.innerHTML = `
-    <div class="detail-image">
-      <img src="${p.image}" alt="${p.name}">
-    </div>
-
-    <div class="detail-info">
-
-      <p class="eyebrow">${p.tag}</p>
-
-      <p class="product-category">
-        ${p.category}
-      </p>
-
-      <h1>${p.name}</h1>
-
-      <div class="detail-price">
-        ${money(p.price)}
-      </div>
-
-      <p class="detail-description">
-        ${p.description}
-      </p>
-
-      <div class="availability">
-        <span></span>
-        Demonstration product — availability not confirmed
-      </div>
-
-      <button
-        class="btn btn-gold add-detail"
-        data-add="${p.id}"
-      >
-        Add to cart <span>↗</span>
-      </button>
-
-      <p class="small-note">
-        No payment is collected on this demonstration website.
-      </p>
-
-      <div class="spec-table">
-        <h3>Product overview</h3>
-
-        ${(p.specs || []).map(s => `
-          <div>
-            <span>${s[0]}</span>
-            <strong>${s[1]}</strong>
+<strong>${s[1]}</strong>
           </div>
         `).join("")}
 
@@ -372,6 +159,7 @@ function renderProduct() {
 
   bindAddButtons(root);
 }
+
 /* =====================================================
    SHOPPING CART PAGE
    ===================================================== */
@@ -395,20 +183,16 @@ function renderCart() {
     root.innerHTML = `
       <div class="empty-state">
         <p class="eyebrow">NOTHING SELECTED YET</p>
-
         <h2>Your cart is <em>waiting.</em></h2>
-
         <p>
           Explore the Journey Aviation LLC collection
           to discover your next aviation piece.
         </p>
-
         <a class="btn btn-gold" href="shop.html">
           Explore the shop ↗
         </a>
       </div>
     `;
-
     return;
   }
 
@@ -431,7 +215,6 @@ function renderCart() {
           <a href="product.html?id=${encodeURIComponent(p.id)}">
             ${p.name}
           </a>
-
           <span>${money(p.price)}</span>
         </div>
 
@@ -463,9 +246,7 @@ function renderCart() {
   }).join("");
 
   root.innerHTML = `
-    <div class="cart-list">
-      ${rows}
-    </div>
+    <div class="cart-list">${rows}</div>
 
     <div class="cart-summary">
       <div>
@@ -514,7 +295,6 @@ function renderCart() {
       saveCart(
         getCart().filter(x => x.id !== btn.dataset.remove)
       );
-
       renderCart();
     });
   });
@@ -523,113 +303,95 @@ function renderCart() {
     showToast("Demo only — checkout is not connected.");
   });
 }
-
 /* =====================================================
-   FOOTER
+   WEBSITE FOOTER
    ===================================================== */
 
 function setupFooter() {
-  document.querySelectorAll(".site-footer").forEach(f => {
-    f.innerHTML = `
-      <div class="footer-main">
+  const footer = document.querySelector("#site-footer");
 
-        <div class="footer-brand">
-          <a href="index.html">
-            <img src="assets/logo.svg" alt="Journey Aviation LLC">
-          </a>
+  if (!footer) return;
 
-          <p>
-            Premium aviation collectibles and hobby products
-            for enthusiasts, collectors and flight simulation fans.
-          </p>
-
-          <div class="footer-contact">
-            <strong>745 N 59th St.</strong>
-            <span>East St. Louis, IL 62203, United States</span>
-
-            <a href="mailto:Journeyaviation@outlook.com">
-              Journeyaviation@outlook.com
-            </a>
-
-            <span>
-              Customer service: Monday–Friday,
-              7:00 AM–5:00 PM Eastern Time
-            </span>
-          </div>
-        </div>
-
-        <div>
-          <h4>EXPLORE</h4>
-          <a href="shop.html">Shop all</a>
-          <a href="shop.html?category=models">Aircraft models</a>
-          <a href="shop.html?category=cargo">Cargo aircraft</a>
-          <a href="shop.html?category=military">Military aircraft</a>
-          <a href="shop.html?category=vintage">Vintage aircraft</a>
-        </div>
-
-        <div>
-          <h4>COMPANY</h4>
-          <a href="about.html">About us</a>
-          <a href="contact.html">Contact us</a>
-        </div>
-
-        <div>
-          <h4>CUSTOMER INFORMATION</h4>
-          <a href="shipping.html">Shipping information</a>
-          <a href="returns.html">Returns &amp; refunds</a>
-          <a href="privacy.html">Privacy policy</a>
-          <a href="terms.html">Terms &amp; conditions</a>
-        </div>
-
+  footer.innerHTML = `
+    <div class="footer-inner">
+      <div class="footer-brand">
+        <a href="index.html" class="footer-logo">
+          JOURNEY AVIATION
+        </a>
+        <p>
+          Premium aviation models for those who look
+          beyond the horizon.
+        </p>
       </div>
 
-      <div class="footer-bottom">
-        <span>© ${new Date().getFullYear()} Journey Aviation LLC.</span>
-        <span>United States · Prices displayed in USD</span>
+      <div class="footer-column">
+        <h3>Explore</h3>
+        <a href="index.html">Home</a>
+        <a href="shop.html">Shop</a>
+        <a href="about.html">Our Story</a>
+        <a href="contact.html">Contact</a>
       </div>
 
-      <p class="demo-disclaimer">
-        DEMONSTRATION STORE: Product listings, images and prices
-        are illustrative. Supplier details, stock and licensing
-        are unverified. Checkout, payments and enquiry forms
-        are not connected.
+      <div class="footer-column">
+        <h3>Customer Information</h3>
+        <a href="shipping.html">Shipping</a>
+        <a href="returns.html">Returns</a>
+        <a href="privacy.html">Privacy Policy</a>
+        <a href="terms.html">Terms</a>
+      </div>
+
+      <div class="footer-column">
+        <h3>Contact</h3>
+        <p>Journeyaviation@outlook.com</p>
+        <p>
+          745 N 59th St.<br>
+          East St. Louis, IL 62203<br>
+          United States
+        </p>
+      </div>
+    </div>
+
+    <div class="footer-bottom">
+      <p>
+        © ${new Date().getFullYear()} Journey Aviation LLC.
+        All rights reserved.
       </p>
-    `;
-  });
+      <p>
+        Product prices are display placeholders and require
+        supplier confirmation.
+      </p>
+    </div>
+  `;
 }
-
 /* =====================================================
    FORMS
    ===================================================== */
 
 function setupForms() {
-  document.querySelectorAll(".newsletter-form").forEach(f => {
-    f.addEventListener("submit", e => {
-      e.preventDefault();
+  const newsletter = document.querySelector(".newsletter-form");
 
-      showToast(
-        "Thanks! Newsletter signup is a demo and is not saved."
-      );
-
-      f.reset();
+  if (newsletter) {
+    newsletter.addEventListener("submit", event => {
+      event.preventDefault();
+      showToast("Thank you for subscribing!");
+      newsletter.reset();
     });
-  });
+  }
 
-  const contact = document.querySelector("#contact-form");
+  const contactForm = document.querySelector("#contact-form");
 
-  if (contact) {
-    contact.addEventListener("submit", e => {
-      e.preventDefault();
+  if (contactForm) {
+    contactForm.addEventListener("submit", event => {
+      event.preventDefault();
 
-      const feedback =
-        document.querySelector("#contact-feedback");
+      const feedback = document.querySelector("#contact-feedback");
 
       if (feedback) {
         feedback.textContent =
-          "Thank you. This demo form is working visually, but no message has been sent.";
+          "Thank you for contacting Journey Aviation. This demo form is not connected to email yet.";
       }
 
-      contact.reset();
+      contactForm.reset();
     });
   }
 }
@@ -639,37 +401,35 @@ function setupForms() {
    ===================================================== */
 
 function setupMenu() {
-  const btn = document.querySelector(".menu-toggle");
+  const menuButton = document.querySelector(".menu-toggle");
   const nav = document.querySelector(".main-nav");
 
-  if (btn && nav) {
-    btn.addEventListener("click", () => {
-      const open = nav.classList.toggle("open");
+  if (!menuButton || !nav) return;
 
-      btn.setAttribute("aria-expanded", String(open));
-      btn.textContent = open ? "×" : "☰";
-    });
-  }
+  menuButton.addEventListener("click", () => {
+    nav.classList.toggle("open");
+
+    menuButton.textContent =
+      nav.classList.contains("open") ? "✕" : "☰";
+  });
 }
 
 /* =====================================================
    INITIALIZE WEBSITE
    ===================================================== */
 
-async function initApp() {
+function initApp() {
   setupFooter();
   setupMenu();
   setupForms();
 
-  try {
-    AVAILABLE_PRODUCTS = await checkProductImages();
-  } catch (error) {
-    console.error("Could not check product images:", error);
-    AVAILABLE_PRODUCTS = [];
-  }
+  AVAILABLE_PRODUCTS = Array.isArray(PRODUCTS)
+    ? PRODUCTS
+    : [];
+
+  console.log("Products loaded:", AVAILABLE_PRODUCTS.length);
 
   updateCartCount();
-
   renderFeatured();
   renderShop();
   renderProduct();
